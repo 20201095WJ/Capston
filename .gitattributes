@@ -1,0 +1,22 @@
+* text=auto
+
+*.cs text
+*.shader text
+*.hlsl text
+*.json text
+*.asset text
+*.meta text
+*.prefab text
+*.unity text
+*.inputactions text
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.mp3 binary
+*.mp4 binary
+*.wav binary
+*.ttf binary
+*.otf binary
+*.renderTexture text
+*.scenetemplate text
