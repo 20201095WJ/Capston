@@ -4,28 +4,28 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
-using TMPro; // [Ãß°¡µÊ] TextMeshPro ±â´É »ç¿ëÀ» À§ÇÑ ¼±¾ğ
+using TMPro; // [ì¶”ê°€ë¨] TextMeshPro ê¸°ëŠ¥ ì‚¬ìš©ì„ ìœ„í•œ ì„ ì–¸
 
 public class SongSelectManager : MonoBehaviour
 {
-    // ´Ù¸¥ ¾ÀÀ¸·Î ³Ñ¾î°¥ ¶§ °î ÀÌ¸§À» Àü´ŞÇÏ±â À§ÇÑ Àü¿ª º¯¼ö
+    // ë‹¤ë¥¸ ì”¬ìœ¼ë¡œ ë„˜ì–´ê°ˆ ë•Œ ê³¡ ì´ë¦„ì„ ì „ë‹¬í•˜ê¸° ìœ„í•œ ì „ì—­ ë³€ìˆ˜
     public static string SelectedSongFolderName = "";
 
-    [Header("UI ¿¬°á")]
-    public Transform contentPanel;          // Scroll View ¾ÈÀÇ Content
-    public GameObject songButtonPrefab;     // ¾Æ±î ¸¸µç ¹öÆ° ÇÁ¸®ÆÕ
+    [Header("UI ì—°ê²°")]
+    public Transform contentPanel;          // Scroll View ì•ˆì˜ Content
+    public GameObject songButtonPrefab;     // ì•„ê¹Œ ë§Œë“  ë²„íŠ¼ í”„ë¦¬íŒ¹
 
-    [Header("°î Á¤º¸ UI")]
-    public TextMeshProUGUI titleText;       // [¼öÁ¤µÊ] ÀÏ¹İ Text¿¡¼­ TextMeshProUGUI·Î º¯°æ
-    public RawImage spectrogramImage;       // ¸á½ºÆåÆ®·Î±×·¥ ¶ç¿ï ÀÌ¹ÌÁö
-    public Button startButton;              // °ÔÀÓ ½ÃÀÛ ¹öÆ°
+    [Header("ê³¡ ì •ë³´ UI")]
+    public TextMeshProUGUI titleText;       // [ìˆ˜ì •ë¨] ì¼ë°˜ Textì—ì„œ TextMeshProUGUIë¡œ ë³€ê²½
+    public RawImage spectrogramImage;       // ë©œìŠ¤í™íŠ¸ë¡œê·¸ë¨ ë„ìš¸ ì´ë¯¸ì§€
+    public Button startButton;              // ê²Œì„ ì‹œì‘ ë²„íŠ¼
 
     private string currentSongPath = "";
 
     void Start()
     {
-        startButton.interactable = false; // Ã³À½¿¡ °îÀ» ¼±ÅÃÇÏ±â Àü±îÁø ½ÃÀÛ ¹öÆ° ºñÈ°¼ºÈ­
-        if (titleText != null) titleText.text = "°îÀ» ¼±ÅÃÇØÁÖ¼¼¿ä";
+        startButton.interactable = false; // ì²˜ìŒì— ê³¡ì„ ì„ íƒí•˜ê¸° ì „ê¹Œì§„ ì‹œì‘ ë²„íŠ¼ ë¹„í™œì„±í™”
+        if (titleText != null) titleText.text = "ê³¡ì„ ì„ íƒí•´ì£¼ì„¸ìš”";
         LoadSongList();
     }
 
@@ -41,10 +41,10 @@ public class SongSelectManager : MonoBehaviour
         {
             string songName = new DirectoryInfo(dir).Name;
 
-            // 1. ¹öÆ° »ı¼º
+            // 1. ë²„íŠ¼ ìƒì„±
             GameObject newBtnObj = Instantiate(songButtonPrefab, contentPanel);
 
-            // 2. ¹öÆ° ÅØ½ºÆ® º¯°æ (TextMeshPro È£È¯)
+            // 2. ë²„íŠ¼ í…ìŠ¤íŠ¸ ë³€ê²½ (TextMeshPro í˜¸í™˜)
             TextMeshProUGUI btnText = newBtnObj.GetComponentInChildren<TextMeshProUGUI>();
             if (btnText != null)
             {
@@ -52,30 +52,36 @@ public class SongSelectManager : MonoBehaviour
             }
             else
             {
-                // È¤½Ã ¹öÆ° ÇÁ¸®ÆÕÀÌ ¿¹Àü ¹öÀüÀÇ ÀÏ¹İ Text¸¦ ¾²°í ÀÖÀ» °æ¿ì¸¦ ´ëºñÇÑ ¾ÈÀüÀåÄ¡
+                // í˜¹ì‹œ ë²„íŠ¼ í”„ë¦¬íŒ¹ì´ ì˜ˆì „ ë²„ì „ì˜ ì¼ë°˜ Textë¥¼ ì“°ê³  ìˆì„ ê²½ìš°ë¥¼ ëŒ€ë¹„í•œ ì•ˆì „ì¥ì¹˜
                 Text oldText = newBtnObj.GetComponentInChildren<Text>();
                 if (oldText != null) oldText.text = songName;
             }
 
-            // 3. ¹öÆ° Å¬¸¯ ÀÌº¥Æ® ¿¬°á
+            SongButtonSelector selector = newBtnObj.GetComponent<SongButtonSelector>();
+            if (selector != null)
+            {
+                selector.SetSongFolderName(songName);
+            }
+
+            // 3. ë²„íŠ¼ í´ë¦­ ì´ë²¤íŠ¸ ì—°ê²°
             Button btn = newBtnObj.GetComponent<Button>();
             btn.onClick.AddListener(() => OnSongButtonClicked(songName, dir));
         }
     }
 
-    // ¹öÆ°À» Å¬¸¯ÇßÀ» ¶§ ½ÇÇàµÇ´Â ÇÔ¼ö
+    // ë²„íŠ¼ì„ í´ë¦­í–ˆì„ ë•Œ ì‹¤í–‰ë˜ëŠ” í•¨ìˆ˜
     void OnSongButtonClicked(string songName, string fullPath)
     {
         SelectedSongFolderName = songName;
         currentSongPath = fullPath;
 
-        // Á¦¸ñ ¾÷µ¥ÀÌÆ®
+        // ì œëª© ì—…ë°ì´íŠ¸
         if (titleText != null) titleText.text = songName;
 
-        // ½ºÆåÆ®·Î±×·¥ ÀÌ¹ÌÁö ºÒ·¯¿À±â
+        // ìŠ¤í™íŠ¸ë¡œê·¸ë¨ ì´ë¯¸ì§€ ë¶ˆëŸ¬ì˜¤ê¸°
         LoadSpectrogram(songName);
 
-        // ½ÃÀÛ ¹öÆ° È°¼ºÈ­
+        // ì‹œì‘ ë²„íŠ¼ í™œì„±í™”
         startButton.interactable = true;
     }
 
@@ -90,19 +96,19 @@ public class SongSelectManager : MonoBehaviour
             tex.LoadImage(fileData);
 
             spectrogramImage.texture = tex;
-            spectrogramImage.color = Color.white; // Åõ¸íµµ ¿ø»óº¹±¸
+            spectrogramImage.color = Color.white; // íˆ¬ëª…ë„ ì›ìƒë³µêµ¬
         }
         else
         {
-            Debug.LogWarning("½ºÆåÆ®·Î±×·¥ ÀÌ¹ÌÁö°¡ ¾ø½À´Ï´Ù: " + imagePath);
-            spectrogramImage.color = new Color(0, 0, 0, 0); // ¾øÀ¸¸é Åõ¸íÇÏ°Ô Ã³¸®
+            Debug.LogWarning("ìŠ¤í™íŠ¸ë¡œê·¸ë¨ ì´ë¯¸ì§€ê°€ ì—†ìŠµë‹ˆë‹¤: " + imagePath);
+            spectrogramImage.color = new Color(0, 0, 0, 0); // ì—†ìœ¼ë©´ íˆ¬ëª…í•˜ê²Œ ì²˜ë¦¬
         }
     }
 
-    // Start ¹öÆ°ÀÇ OnClick ÀÌº¥Æ®¿¡ ¿¬°áÇÒ ÇÔ¼ö
+    // Start ë²„íŠ¼ì˜ OnClick ì´ë²¤íŠ¸ì— ì—°ê²°í•  í•¨ìˆ˜
     public void GoToInGameScene()
     {
-        // ¿øÁØ´ÔÀÇ ½ÇÁ¦ ÀÎ°ÔÀÓ ¾À ÀÌ¸§("SampleScene")À» ÀÔ·ÂÇÏ¼¼¿ä.
+        // ì›ì¤€ë‹˜ì˜ ì‹¤ì œ ì¸ê²Œì„ ì”¬ ì´ë¦„("SampleScene")ì„ ì…ë ¥í•˜ì„¸ìš”.
         SceneManager.LoadScene("SampleScene");
     }
 }

@@ -8,56 +8,66 @@ using UnityEngine.SceneManagement;
 
 public class SongGeneratorUI : MonoBehaviour
 {
-    [Header("UI ¿¬°á")]
+    [Header("UI")]
     public GameObject popupPanel;
     public TMP_InputField urlInputField;
     public Button startButton;
     public Button closeButton;
     public TMP_Text statusText;
-    public TMP_Text tipText; // [Ãß°¡µÊ] ÆÁ ¾È³» ¹®±¸¸¦ ¿¬°áÇÒ º¯¼ö
+    public TMP_Text tipText;
     public RawImage spectrogramImage;
 
-    [Header("°æ·Î ¼³Á¤")]
-    public string pythonScriptPath = @"C:\Users\swsx1\OneDrive\¹ÙÅÁ È­¸é\20201095OSUPROJECT\generator.py";
-    public string baseSongsPath = @"C:\Users\swsx1\CapSt\Assets\StreamingAssets\Songs";
+    [Header("Paths")]
+    public string pythonExecutable = "python";
+
+    private string PythonScriptPath => Path.Combine(Directory.GetParent(Application.dataPath).FullName,
+        "Ai", "generator.py");
+    private string BaseSongsPath => Path.Combine(Application.streamingAssetsPath, "Songs");
 
     void Start()
     {
-        if (popupPanel != null) popupPanel.SetActive(false);
+        if (popupPanel == null)
+        {
+            return;
+        }
+
+        CenterPopup();
+        popupPanel.SetActive(false);
     }
 
     public void OpenPopup()
     {
+        CenterPopup();
+
         popupPanel.SetActive(true);
-        urlInputField.gameObject.SetActive(true);
-        startButton.gameObject.SetActive(true);
-        statusText.text = "URL ¶Ç´Â MP3 °æ·Î¸¦ ÀÔ·ÂÇÏ¼¼¿ä.";
+        if (urlInputField != null) urlInputField.gameObject.SetActive(true);
+        if (startButton != null) startButton.gameObject.SetActive(true);
+        if (statusText != null) statusText.text = "URL ë˜ëŠ” MP3 ê²½ë¡œë¥¼ ìž…ë ¥í•˜ì„¸ìš”.";
         if (spectrogramImage != null) spectrogramImage.gameObject.SetActive(false);
-        if (tipText != null) tipText.gameObject.SetActive(false); // [Ãß°¡µÊ] Ã³À½¿£ ÆÁ ¹®±¸ ¼û±â±â
-        closeButton.gameObject.SetActive(false);
+        if (tipText != null) tipText.gameObject.SetActive(false);
+        if (closeButton != null) closeButton.gameObject.SetActive(false);
     }
 
     public async void StartGeneratingSong()
     {
+        if (urlInputField == null) return;
+
         string input = urlInputField.text.Trim();
         if (string.IsNullOrEmpty(input)) return;
 
         urlInputField.gameObject.SetActive(false);
-        startButton.gameObject.SetActive(false);
+        if (startButton != null) startButton.gameObject.SetActive(false);
         if (spectrogramImage != null) spectrogramImage.gameObject.SetActive(true);
-        if (tipText != null) tipText.gameObject.SetActive(false); // [Ãß°¡µÊ] ºÐ¼® ÁßÀÏ ¶§µµ ÆÁ ¹®±¸ ¼û±â±â
-        statusText.text = "´Ù¿î·Îµå ¹× ºÐ¼® Áß...";
+        if (tipText != null) tipText.gameObject.SetActive(false);
+        if (statusText != null) statusText.text = "ë…¸ëž˜ ìƒì„±ì´ ì§„í–‰ ì¤‘ìž…ë‹ˆë‹¤...";
 
         await RunPythonAsync(input);
 
-        // --- ºÐ¼® ¿Ï·á ÈÄ ---
-        statusText.text = "´Ù¿î·Îµå°¡ ¿Ï·áµÇ¾ú½À´Ï´Ù!";
-        closeButton.gameObject.SetActive(true);
-
-        // [Ãß°¡µÊ] ºÐ¼®ÀÌ ³¡³ª¸é ÆÁ ¹®±¸¸¦ È­¸é¿¡ ÄÕ´Ï´Ù!
+        if (statusText != null) statusText.text = "ë…¸ëž˜ ìƒì„±ì´ ì™„ë£Œë˜ì—ˆìŠµë‹ˆë‹¤!";
+        if (closeButton != null) closeButton.gameObject.SetActive(true);
         if (tipText != null) tipText.gameObject.SetActive(true);
 
-        string newest = GetNewestFolder(baseSongsPath);
+        string newest = GetNewestFolder(BaseSongsPath);
         if (newest != null) LoadImage(Path.Combine(newest, "spectrogram.png"));
     }
 
@@ -65,11 +75,14 @@ public class SongGeneratorUI : MonoBehaviour
     {
         return Task.Run(() =>
         {
-            ProcessStartInfo psi = new ProcessStartInfo("python", $"\"{pythonScriptPath}\" \"{input}\"")
+            ProcessStartInfo psi = new ProcessStartInfo(pythonExecutable,
+                $"\"{PythonScriptPath}\" \"{input}\"")
             {
                 CreateNoWindow = true,
-                UseShellExecute = false
+                UseShellExecute = false,
+                WorkingDirectory = Path.GetDirectoryName(PythonScriptPath)
             };
+            psi.EnvironmentVariables["CAPST_SONG_DIR"] = BaseSongsPath;
             using (var p = Process.Start(psi)) { p.WaitForExit(); }
         });
     }
@@ -96,5 +109,28 @@ public class SongGeneratorUI : MonoBehaviour
     {
         if (popupPanel != null) popupPanel.SetActive(false);
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+
+    private void CenterPopup()
+    {
+        if (popupPanel == null) return;
+
+        RectTransform popupRect = popupPanel.GetComponent<RectTransform>();
+        if (popupRect == null) return;
+
+        Canvas parentCanvas = popupRect.GetComponentInParent<Canvas>();
+        if (parentCanvas != null)
+        {
+            popupRect.SetParent(parentCanvas.transform, false);
+        }
+
+        popupRect.SetAsLastSibling();
+        popupRect.anchorMin = Vector2.zero;
+        popupRect.anchorMax = Vector2.one;
+        popupRect.pivot = new Vector2(0.5f, 0.5f);
+        popupRect.offsetMin = Vector2.zero;
+        popupRect.offsetMax = Vector2.zero;
+        popupRect.anchoredPosition = Vector2.zero;
+        popupRect.sizeDelta = Vector2.zero;
     }
 }

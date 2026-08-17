@@ -1026,6 +1026,7 @@ GameObject:
   - component: {fileID: 853050620}
   - component: {fileID: 853050621}
   - component: {fileID: 853050622}
+  - component: {fileID: 853050623}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -1178,6 +1179,18 @@ MonoBehaviour:
   - {fileID: 1291611454}
   - {fileID: 1890967943}
   maxEffectAlpha: 0.03
+--- !u!114 &853050623
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 853050617}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cec62cd8c76146ad94202dc4480e56cc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!82 &853050622
 AudioSource:
   m_ObjectHideFlags: 0

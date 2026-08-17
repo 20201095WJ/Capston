@@ -3,14 +3,26 @@ using TMPro;
 
 public class SongButtonSelector : MonoBehaviour
 {
-    [Header("¹öÆ° ¾È¿¡ ÀÖ´Â Text (TMP) ¿ÀºêÁ§Æ®")]
+    [Header("ë²„íŠ¼ ì•ˆì— ìˆëŠ” Text (TMP) ì˜¤ë¸Œì íŠ¸")]
     public TMP_Text songNameText;
 
-    // ¹öÆ°À» Å¬¸¯ÇßÀ» ¶§ ÀÌ ÇÔ¼ö°¡ ½ÇÇàµË´Ï´Ù.
+    private string songFolderName;
+
+    public void SetSongFolderName(string folderName)
+    {
+        songFolderName = folderName;
+    }
+
+    // ë²„íŠ¼ì„ í´ë¦­í–ˆì„ ë•Œ ì´ í•¨ìˆ˜ê°€ ì‹¤í–‰ë©ë‹ˆë‹¤.
     public void SelectThisSong()
     {
-        // ÅØ½ºÆ®¿¡ ÀûÈù ³ë·¡ Á¦¸ñÀ» "SelectedSong"ÀÌ¶ó´Â ÀÌ¸§Ç¥¸¦ ´Ş¾Æ ÀúÀå
-        PlayerPrefs.SetString("SelectedSong", songNameText.text);
-        Debug.Log(" °î ¼±ÅÃÀÌ ÀúÀåµÇ¾ú½À´Ï´Ù: " + songNameText.text);
+        if (string.IsNullOrEmpty(songFolderName))
+        {
+            Debug.LogError("ê³¡ í´ë” ì´ë¦„ì´ ì„¤ì •ë˜ì§€ ì•Šì•˜ìŠµë‹ˆë‹¤.");
+            return;
+        }
+
+        PlayerPrefs.SetString("SelectedSong", songFolderName);
+        Debug.Log("ê³¡ ì„ íƒì´ ì €ì¥ë˜ì—ˆìŠµë‹ˆë‹¤: " + songFolderName);
     }
 }
