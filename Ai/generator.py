@@ -9,12 +9,8 @@ import numpy as np
 import shutil
 import traceback
 
-AI_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECT_DIR = os.path.dirname(AI_DIR)
-BASE_SONG_DIR = os.environ.get(
-    "CAPST_SONG_DIR",
-    os.path.join(PROJECT_DIR, "Assets", "StreamingAssets", "Songs"),
-)
+# 유니티 프로젝트의 StreamingAssets 폴더 내 Songs 폴더 경로
+BASE_SONG_DIR = r"C:\Users\swsx1\CapSt\Assets\StreamingAssets\Songs"
 
 def download_and_process():
     input_type = ""
