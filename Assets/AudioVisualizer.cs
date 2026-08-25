@@ -7,7 +7,7 @@ public class AudioVisualizer : MonoBehaviour
     private const float LaneRight = 672f;
     private const float HorizontalInset = 8f;
     private const float BottomInset = 8f;
-    private const float HitLineGap = 28f;
+    private const float HitLineGap = 2f;
     private const float FallbackMaxHeight = 260f;
     private const float BarSpacing = 2f;
 
@@ -25,6 +25,7 @@ public class AudioVisualizer : MonoBehaviour
     private RectTransform[] bars;
     private float[] spectrumData = new float[512];
     private float[] barLevels = null;
+    private float[] smoothedBarLevels = null;
     private float maxBarHeight = FallbackMaxHeight;
     private float adaptivePeak = 0.0001f;
     private const float MinAdaptivePeak = 0.0001f;
@@ -34,35 +35,53 @@ public class AudioVisualizer : MonoBehaviour
         ResolveAudioSourceIfNeeded(forceRebind: true);
 
         RectTransform visualizerRect = transform as RectTransform;
-        if (visualizerRect != null)
-        {
-            maxBarHeight = CalculateMaxBarHeight();
-            visualizerRect.anchorMin = visualizerRect.anchorMax = Vector2.zero;
-            visualizerRect.pivot = Vector2.zero;
-            visualizerRect.anchoredPosition = new Vector2(LaneLeft + HorizontalInset, BottomInset);
-            visualizerRect.sizeDelta = new Vector2(
-                LaneRight - LaneLeft - HorizontalInset * 2f, maxBarHeight);
-            visualizerRect.localScale = Vector3.one;
-        }
+        if (visualizerRect == null) return;
+
+        float visualizerWidth = LaneRight - LaneLeft - HorizontalInset * 2f;
+        maxBarHeight = CalculateMaxBarHeight();
+        visualizerRect.anchorMin = visualizerRect.anchorMax = Vector2.zero;
+        visualizerRect.pivot = Vector2.zero;
+        visualizerRect.anchoredPosition = new Vector2(LaneLeft + HorizontalInset, BottomInset);
+        visualizerRect.sizeDelta = new Vector2(visualizerWidth, maxBarHeight);
+        visualizerRect.localScale = Vector3.one;
 
         HorizontalLayoutGroup layout = GetComponent<HorizontalLayoutGroup>();
-        if (layout != null) layout.spacing = BarSpacing;
+        if (layout != null)
+        {
+            layout.spacing = BarSpacing;
+            layout.childAlignment = TextAnchor.LowerCenter;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = false;
+            layout.childControlWidth = false;
+            layout.childControlHeight = false;
+            layout.enabled = false;
+        }
 
         float availableWidth = LaneRight - LaneLeft - HorizontalInset * 2f;
         barWidth = (availableWidth - BarSpacing * (numberOfBars - 1)) / numberOfBars;
         barLevels = new float[numberOfBars];
+        smoothedBarLevels = new float[numberOfBars];
 
         float initialHeight = GetMinimumHeight();
+        float step = barWidth + BarSpacing;
+        float startX = barWidth * 0.5f;
         bars = new RectTransform[numberOfBars];
         for (int i = 0; i < numberOfBars; i++)
         {
-            GameObject newBar = Instantiate(barPrefab, transform);
-            bars[i] = newBar.GetComponent<RectTransform>();
+            GameObject newBar = Instantiate(barPrefab, visualizerRect, false);
+            RectTransform barRect = newBar.GetComponent<RectTransform>();
+            if (barRect == null) continue;
+
+            bars[i] = barRect;
 
             Vector2 size = bars[i].sizeDelta;
             size.x = barWidth;
             size.y = initialHeight;
             bars[i].sizeDelta = size;
+            bars[i].anchorMin = bars[i].anchorMax = Vector2.zero;
+            bars[i].pivot = new Vector2(0.5f, 0f);
+            bars[i].anchoredPosition = new Vector2(startX + (i * step), 0f);
+            bars[i].localScale = Vector3.one;
 
             Image barImage = newBar.GetComponent<Image>();
             if (barImage != null) barImage.raycastTarget = false;
@@ -92,9 +111,14 @@ public class AudioVisualizer : MonoBehaviour
         float minimumHeight = GetMinimumHeight();
         float maximumHeight = GetMaximumHeight();
         float framePeak = 0f;
-        int binRange = Mathf.Max(1, spectrumData.Length / numberOfBars);
+        int pairCount = numberOfBars / 2;
+        int sourceBandCount = pairCount + (numberOfBars % 2);
+        int binRange = Mathf.Max(1, spectrumData.Length / sourceBandCount);
+        float pairSpread = sourceBandCount > 1 ? 1f / (sourceBandCount - 1f) : 0f;
+        System.Array.Clear(barLevels, 0, barLevels.Length);
+        float frameEnergy = 0f;
 
-        for (int i = 0; i < numberOfBars; i++)
+        for (int i = 0; i < sourceBandCount; i++)
         {
             int start = i * binRange;
             int end = Mathf.Min(start + binRange, spectrumData.Length);
@@ -106,15 +130,44 @@ public class AudioVisualizer : MonoBehaviour
             }
 
             float average = raw / (end - start);
-            float weighted = average * (i * 0.15f + 1f) * heightMultiplier;
-            barLevels[i] = weighted;
+            float frequencyBias = Mathf.Lerp(0.08f, 1.7f, Mathf.Pow(i * pairSpread, 0.7f));
+            float weighted = average * heightMultiplier * frequencyBias;
 
-            if (weighted > framePeak) framePeak = weighted;
+            if (numberOfBars % 2 == 1 && i == pairCount)
+            {
+                int centerBar = pairCount;
+                barLevels[centerBar] = weighted;
+                if (weighted > framePeak) framePeak = weighted;
+            }
+            else
+            {
+                int mirroredOffset = pairCount - 1 - i;
+                int leftBar = mirroredOffset;
+                int rightBar = numberOfBars - 1 - mirroredOffset;
+
+                barLevels[leftBar] = weighted;
+                barLevels[rightBar] = weighted;
+            }
         }
 
-        if (framePeak > MinAdaptivePeak)
+        for (int i = 0; i < numberOfBars; i++)
         {
-            adaptivePeak = Mathf.Lerp(adaptivePeak, framePeak, Time.deltaTime * 8f);
+            float farLeft = i > 1 ? barLevels[i - 2] : 0f;
+            float farRight = i < numberOfBars - 2 ? barLevels[i + 2] : 0f;
+            float left = i > 0 ? barLevels[i - 1] : 0f;
+            float right = i < numberOfBars - 1 ? barLevels[i + 1] : 0f;
+            float blurred = barLevels[i] * 0.5f + (left + right) * 0.2f + (farLeft + farRight) * 0.05f;
+            smoothedBarLevels[i] = blurred;
+            frameEnergy += blurred;
+            if (blurred > framePeak) framePeak = blurred;
+        }
+
+        float averagePeak = numberOfBars > 0 ? frameEnergy / numberOfBars : 0f;
+        float balancedPeak = Mathf.Lerp(averagePeak * 2.8f, framePeak, 0.2f);
+
+        if (balancedPeak > MinAdaptivePeak)
+        {
+            adaptivePeak = Mathf.Lerp(adaptivePeak, balancedPeak, Time.deltaTime * 8f);
         }
         else
         {
@@ -127,7 +180,9 @@ public class AudioVisualizer : MonoBehaviour
 
         for (int i = 0; i < numberOfBars; i++)
         {
-            float normalized = Mathf.Clamp01(barLevels[i] / peak);
+            float positionRatio = Mathf.Abs(i - (numberOfBars - 1f) * 0.5f) / ((numberOfBars - 1f) * 0.5f);
+            float spreadBoost = Mathf.Lerp(0.55f, 1.9f, positionRatio);
+            float normalized = Mathf.Pow(Mathf.Clamp01(smoothedBarLevels[i] * spreadBoost / peak), 0.35f);
             float targetHeight = Mathf.Lerp(minimumHeight, maximumHeight, normalized);
 
             Vector2 currentSize = bars[i].sizeDelta;

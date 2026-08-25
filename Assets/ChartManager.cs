@@ -109,8 +109,8 @@ public class ChartManager : MonoBehaviour
         yield return new WaitForSeconds(0.5f);
 
         // 3. 비디오 로드 (잔상 제거 로직 포함)
-        string videoPath = Path.Combine(basePath, "video.mp4");
-        if (File.Exists(videoPath))
+        string videoPath = FindVideoPath(basePath);
+        if (!string.IsNullOrEmpty(videoPath))
         {
             if (bgaPlayer != null)
             {
@@ -176,6 +176,38 @@ public class ChartManager : MonoBehaviour
         {
             FinishSession(false);
         }
+
+    }
+
+    private string FindVideoPath(string basePath)
+    {
+        if (string.IsNullOrWhiteSpace(basePath))
+        {
+            return string.Empty;
+        }
+
+        if (!Directory.Exists(basePath))
+        {
+            return string.Empty;
+        }
+
+        string[] prioritizedExtensions = { ".mp4", ".webm", ".mkv", ".m4v", ".mov", ".avi" };
+        foreach (string extension in prioritizedExtensions)
+        {
+            string candidatePath = Path.Combine(basePath, $"video{extension}");
+            if (File.Exists(candidatePath))
+            {
+                return candidatePath;
+            }
+        }
+
+        string[] files = Directory.GetFiles(basePath, "video.*");
+        if (files == null || files.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        return files[0];
     }
 
     void LoadSavedSettings()

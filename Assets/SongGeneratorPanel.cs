@@ -42,10 +42,16 @@ public static class SongGeneratorPanel
         generator.statusText = SongSelectUi.Label("URL 또는 MP3 경로를 입력하세요.", parent, 17,
             FontStyles.Normal, SongSelectUi.Ink400, new Vector2(50f, -322f),
             new Vector2(620f, 70f), TextAlignmentOptions.TopLeft);
+        generator.statusText.enableWordWrapping = true;
+        generator.statusText.overflowMode = TextOverflowModes.Overflow;
+        generator.statusText.textWrappingMode = TextWrappingModes.Normal;
 
         generator.tipText = SongSelectUi.Label("분석이 완료되었습니다. 닫은 뒤 목록에서 새 곡을 선택하세요.",
             parent, 15, FontStyles.Normal, SongSelectUi.Cyan400, new Vector2(50f, -398f),
             new Vector2(620f, 64f), TextAlignmentOptions.TopLeft);
+        generator.tipText.enableWordWrapping = true;
+        generator.tipText.overflowMode = TextOverflowModes.Overflow;
+        generator.tipText.textWrappingMode = TextWrappingModes.Normal;
         generator.tipText.gameObject.SetActive(false);
 
         GameObject guide = SongSelectUi.Panel("Source Guide", parent, SongSelectUi.Stage800);
@@ -101,6 +107,17 @@ public static class SongGeneratorPanel
                 cancel.gameObject.SetActive(false);
             }
         });
+
+        if (generator.urlInputField != null)
+        {
+            generator.urlInputField.onValueChanged.AddListener(value =>
+            {
+                if (generator.startButton != null)
+                {
+                    generator.startButton.interactable = !string.IsNullOrWhiteSpace(value);
+                }
+            });
+        }
     }
 
     private static TMP_InputField InputField(Transform parent, Vector2 position, Vector2 size)
